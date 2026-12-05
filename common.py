@@ -29,6 +29,11 @@ MODEL = "claude-opus-5-5"
 LIMIT = 200  # 카카오 텍스트 메시지 1건 최대 글자 수
 
 
+for _k in ("ANTHROPIC_API_KEY", "KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "TOKEN_KEY", "GMAIL_USER", "GMAIL_APP_PASSWORD"):
+    if _k in os.environ:  # 복사 과정에서 섞인 BOM·공백 제거
+        os.environ[_k] = re.sub(r"[﻿\s]", "", os.environ[_k])
+
+
 def now_kst():
     return datetime.now(KST)
 
