@@ -6,16 +6,6 @@ import common
 
 CATEGORIES = ["사회", "국제", "연예", "스포츠", "IT·과학", "생활·문화"]
 
-WEB_TOOLS = [
-    {
-        "type": "web_search_20260209",
-        "name": "web_search",
-        "max_uses": 15,
-        "user_location": {"type": "approximate", "country": "KR", "timezone": "Asia/Seoul"},
-    },
-]
-
-
 def build_prompt():
     today = common.now_kst().strftime("%Y년 %m월 %d일")
     return f"""오늘은 {today}(한국 시간)입니다. 웹 검색으로 오늘(최근 24시간) 한국에서 화제가 된 뉴스를 찾아
@@ -50,7 +40,7 @@ def build_prompt():
 
 def main():
     common.log("뉴스 브리핑 시작")
-    out = common.ask_claude(build_prompt(), tools=WEB_TOOLS, effort="medium")
+    out = common.ask_claude(build_prompt(), web=True)
     if "【" not in out:
         raise RuntimeError(f"형식이 맞지 않는 응답: {out[:300]}")
     out = out[out.index("【"):]

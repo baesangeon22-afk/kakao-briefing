@@ -3,7 +3,6 @@
 지역을 바꾸려면 LOCATION 줄만 고치면 됩니다.
 """
 import common
-from news_job import WEB_TOOLS
 
 LOCATION = "서울"
 
@@ -21,7 +20,7 @@ def main():
 - 미세먼지: (좋음/보통/나쁨)
 - 한마디: (우산·옷차림 등 짧은 조언)
 """
-    out = common.ask_claude(prompt, tools=WEB_TOOLS, effort="low")
+    out = common.ask_claude(prompt, web=True)
     common.send_kakao([out[out.find("☀"):] if "☀" in out else out])
     common.log("날씨 카톡 전송 완료")
 

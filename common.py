@@ -1,7 +1,7 @@
 """클라우드(GitHub Actions)용 공통 기능: 카카오톡 전송, Claude 호출, Gmail 읽기.
 
 필요한 GitHub Secrets:
-  ANTHROPIC_API_KEY, KAKAO_REST_KEY, KAKAO_CLIENT_SECRET, TOKEN_KEY,
+  CLAUDE_CODE_OAUTH_TOKEN, KAKAO_REST_KEY, KAKAO_CLIENT_SECRET, TOKEN_KEY,
   GMAIL_USER, GMAIL_APP_PASSWORD
 카카오 토큰은 TOKEN_KEY로 암호화해 state/kakao_tokens.enc 에 저장합니다(갱신 시 자동 커밋).
 """
@@ -12,11 +12,11 @@ import imaplib
 import json
 import os
 import re
+import subprocess
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import anthropic
 import requests
 from cryptography.fernet import Fernet
 
@@ -25,11 +25,10 @@ STATE = BASE / "state"
 STATE.mkdir(exist_ok=True)
 TOKENS_ENC = STATE / "kakao_tokens.enc"
 KST = timezone(timedelta(hours=9))
-MODEL = "claude-opus-5-5"
 LIMIT = 200  # 카카오 텍스트 메시지 1건 최대 글자 수
 
 
-for _k in ("ANTHROPIC_API_KEY", "KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "TOKEN_KEY", "GMAIL_USER", "GMAIL_APP_PASSWORD"):
+for _k in ("CLAUDE_CODE_OAUTH_TOKEN", "KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "TOKEN_KEY", "GMAIL_USER", "GMAIL_APP_PASSWORD"):
     if _k in os.environ:  # 복사 과정에서 섞인 BOM·공백 제거
         os.environ[_k] = re.sub(r"[﻿\s]", "", os.environ[_k])
 
@@ -116,36 +115,21 @@ def send_kakao(blocks):
 
 
 # ---------------- Claude ----------------
-_client = None
-
-
-def ask_claude(prompt, tools=None, effort="low", max_tokens=16000):
-    """Claude에게 묻고 최종 텍스트를 돌려줌. 웹검색 같은 서버 도구의 pause_turn 도 처리."""
-    global _client
-    if _client is None:
-        _client = anthropic.Anthropic(max_retries=4)
-    messages = [{"role": "user", "content": prompt}]
-    kwargs = dict(
-        model=MODEL,
-        max_tokens=max_tokens,
-        output_config={"effort": effort},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-    )
-    if tools:
-        kwargs["tools"] = tools
-    for _ in range(8):
-        resp = _client.beta.messages.create(messages=messages, **kwargs)
-        if resp.stop_reason == "pause_turn":
-            messages.append({"role": "assistant", "content": resp.content})
-            continue
-        if resp.stop_reason == "refusal":
-            raise RuntimeError(f"Claude가 요청을 거절함: {resp.stop_details}")
-        text = "".join(b.text for b in resp.content if b.type == "text").strip()
-        if not text:
-            raise RuntimeError(f"Claude 응답이 비어 있음(stop_reason={resp.stop_reason})")
-        return text
-    raise RuntimeError("Claude 응답이 너무 여러 번 중단됨")
+def ask_claude(prompt, web=False):
+    """Claude Code(구독 로그인 토큰 CLAUDE_CODE_OAUTH_TOKEN)로 묻고 텍스트를 돌려줌.
+    API 요금이 아니라 Claude 구독 사용량으로 처리됩니다."""
+    cmd = ["claude", "-p", prompt]
+    if web:
+        cmd += ["--allowedTools", "WebSearch,WebFetch"]
+    for attempt in range(3):
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                           timeout=900, stdin=subprocess.DEVNULL)
+        out = (r.stdout or "").strip()
+        if r.returncode == 0 and out:
+            return out
+        log(f"Claude 호출 실패(시도 {attempt + 1}): {(r.stderr or out)[:300]}")
+        time.sleep(30)
+    raise RuntimeError("Claude 호출 3회 실패")
 
 
 # ---------------- Gmail ----------------
