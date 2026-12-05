@@ -93,15 +93,16 @@ def chunk(text):
     return [p for p in parts if p.strip()]
 
 
-def send_kakao(blocks):
-    """blocks: 문자열 목록. 블록마다 별도 메시지(200자 넘으면 나눠 보냄)."""
+def send_kakao(blocks, link="https://mail.google.com"):
+    """blocks: 문자열 목록. 블록마다 별도 메시지(200자 넘으면 나눠 보냄).
+    link: 카톡의 '자세히 보기' 버튼을 누르면 열리는 주소."""
     tokens = refresh_tokens()
     for block in blocks:
         for part in chunk(block):
             template = {
                 "object_type": "text",
                 "text": part,
-                "link": {"web_url": "https://mail.google.com", "mobile_web_url": "https://mail.google.com"},
+                "link": {"web_url": link, "mobile_web_url": link},
             }
             r = requests.post(
                 "https://kapi.kakao.com/v2/api/talk/memo/default/send",

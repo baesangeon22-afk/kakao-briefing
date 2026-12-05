@@ -45,7 +45,7 @@ def main():
         sender = name or addr
         common.log(f"새 뉴스레터: {sender} | {subject}")
         summary = common.ask_claude(PROMPT + f"\n제목: {subject}\n\n본문:\n" + common.body_text(msg))
-        common.send_kakao([f"📰 {sender} | {subject}\n{summary}"])
+        common.send_kakao([f"📰 [{sender}] 뉴스레터 요약\n{subject}\n\n{summary}"])
         done.add(gid)
         DONE_FILE.write_text(json.dumps(sorted(done)[-2000:]), encoding="utf-8")
         common.log("카톡 전송 완료")

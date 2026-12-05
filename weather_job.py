@@ -39,7 +39,7 @@ def main():
 - 한마디: (우산·옷차림 등 짧은 조언)
 """
     out = common.ask_claude(prompt, web=True)
-    common.send_kakao([out[out.find("☀"):] if "☀" in out else out])
+    common.send_kakao([out[out.find("☀"):] if "☀" in out else out], link="https://weather.naver.com")
     common.log("날씨 카톡 전송 완료")
 
 

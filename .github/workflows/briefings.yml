@@ -5,6 +5,8 @@ on:
     - cron: "*/5 * * * *"   # 뉴스레터 감시 (5분마다)
     - cron: "0 7 * * *"     # 오후 4시(KST) 오늘의 주요 뉴스
     - cron: "0 23 * * *"    # 아침 8시(KST) 오늘의 날씨
+    - cron: "0 0 * * *"     # 오전 9시(KST) 오늘의 지수
+    - cron: "0 3 * * *"     # 낮 12시(KST) 오늘의 지수
   workflow_dispatch:
     inputs:
       job:
@@ -12,7 +14,7 @@ on:
         required: true
         default: newsletter
         type: choice
-        options: [newsletter, news, weather]
+        options: [newsletter, news, weather, market]
 
 permissions:
   contents: write
@@ -43,6 +45,8 @@ jobs:
             echo "job=news" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "0 23 * * *" ]; then
             echo "job=weather" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 0 * * *" ] || [ "${{ github.event.schedule }}" = "0 3 * * *" ]; then
+            echo "job=market" >> "$GITHUB_OUTPUT"
           else
             echo "job=newsletter" >> "$GITHUB_OUTPUT"
           fi

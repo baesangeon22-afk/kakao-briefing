@@ -3,6 +3,7 @@
 카테고리를 바꾸려면 CATEGORIES 줄만 고치면 됩니다.
 """
 import common
+import market_job
 
 CATEGORIES = ["사회", "국제", "연예", "스포츠", "IT·과학", "생활·문화"]
 
@@ -13,17 +14,7 @@ def build_prompt():
 
 카테고리: {", ".join(CATEGORIES)}
 
-먼저 맨 앞에 【오늘의 지수】를 만드세요. 웹 검색으로 오늘 기준 최신 수치를 확인해 숫자만 짧게 적습니다.
-(국내는 오늘 장 마감, 미국은 직전 거래일 마감 기준. 확인 못 한 항목은 '확인불가')
-【오늘의 지수】
-코스피 0,000.00 (▲0.00%) / 코스닥 000.00 (▼0.00%)
-원·달러 0,000.0원 / 엔(100엔) 000.0원
-나스닥 00,000 (▲0.00%) / S&P500 0,000 (▲0.00%)
-다우 00,000 (▲0.00%)
-WTI 00.00달러 / 금 0,000달러
-비트코인 0,000만원
-
-뉴스 카테고리에서 제외할 것(절대 넣지 말 것 — 지수 칸은 예외):
+제외할 것(절대 넣지 말 것):
 - 경제 뉴스 전반: 주식·증시·코인·환율·금리·부동산·집값·기업 실적
 - 정치·정부 정책·선거·국회 관련 뉴스
 - 광고성 기사, 확인되지 않은 루머
@@ -35,9 +26,6 @@ WTI 00.00달러 / 금 0,000달러
 - 같은 사건을 중복해서 넣지 마세요. 반드시 오늘 소식 위주로.
 
 형식:
-【오늘의 지수】
-(위 지수 형식 그대로)
-
 【사회】
 1. ...
 2. ...
@@ -52,14 +40,19 @@ WTI 00.00달러 / 금 0,000달러
 
 
 def main():
+    try:  # 오후 4시엔 지수를 먼저 보냄(실패해도 뉴스는 계속)
+        market_job.main()
+    except Exception as e:
+        common.log(f"지수 전송 실패: {e}")
     common.log("뉴스 브리핑 시작")
     out = common.ask_claude(build_prompt(), web=True)
+    common.log("\n" + out)
     if "【" not in out:
         raise RuntimeError(f"형식이 맞지 않는 응답: {out[:300]}")
     out = out[out.index("【"):]
     header = f"🗞 오늘의 주요 뉴스 ({common.now_kst():%m/%d})"
     blocks = [header] + [b.strip() for b in out.split("\n\n") if b.strip()]
-    common.send_kakao(blocks)
+    common.send_kakao(blocks, link="https://news.naver.com")
     common.log("뉴스 브리핑 카톡 전송 완료")
 
 
